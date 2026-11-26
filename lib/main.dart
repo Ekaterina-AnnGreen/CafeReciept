@@ -32,7 +32,20 @@ void main() {
   }
 
   List<String> orderAdds = [];
-  orderAdds.addAll(["Карамель", "Фундук", "Миндальное молоко"]);
+  orderAdds.addAll(["Карамель", "Фундук", "Миндальное молоко", "Попкорн"]);
+
+  List<String> validAdds = orderAdds
+      .where((add) => additivesMenu.contains(add)) // Фильтруем только те добавки, которые есть в меню с помощью анонимной функции
+      .toList();
+
+  double addsTotal = 0; //вместо того, чтобы считать вручную сумму стоимости добавок в заказе, используем цикл forEach
+
+  validAdds.forEach((add) {
+    // счтитаем стоимость добавок только для тех, которые есть в меню
+    if (add.isNotEmpty) {
+      addsTotal += addPrice;
+    }
+  });
 
   bool hasLoyaltyCard = true;
 
@@ -45,38 +58,38 @@ void main() {
   } else if (hasLoyaltyCard) {
     promotion = "Скидка 5%";
   } else {
-    promotion = "нет скидки";
+    promotion = " ";
   }
 
   double discount = calculateDiscount(hasLoyaltyCard, orderCoffee.length);
 
-  String latteSize = "M";
-  String cappuccinoSize = "S";
-  String americanoSize = "M";
-  String raffSize = "L";
+  List<String> orderCupSizes = [
+    "M",
+    "S",
+    "M",
+    "L",
+  ]; // вместо отдельноых переменных ввела список размеров кофе в заказе
 
   bool hasCombo = checkSpecialPromotion(orderCoffee);
   double specialDiscount = hasCombo ? 0.95 : 1.0;
 
   String specialPromotion = hasCombo ? "Комбо +" : "";
 
-  double sum =
-      ((coffeeMenu['Латте']! +
-              coffeeMenu['Капучино']! +
-              coffeeMenu['Американо']! +
-              coffeeMenu['Раф']!) *
-          specialDiscount +
-      sizePrice(latteSize) +
-      sizePrice(americanoSize) +
-      sizePrice(cappuccinoSize) +
-      sizePrice(raffSize) +
-      addPrice * orderAdds.length);
+  double coffeeTotal = calculateCoffeeTotal(
+    coffeeMenu,
+    orderCoffee,
+    orderCupSizes,
+  );
+
+  double sum = coffeeTotal * specialDiscount + addsTotal;
 
   printReciept(
     baristaName,
-    orderCoffee.join(", "),
-    ("$latteSize, $cappuccinoSize, $americanoSize, $raffSize"),
-    orderAdds.join(", "),
+    coffeeMenu,
+    orderCoffee,
+    orderCupSizes,
+    validAdds,
+    addPrice,
     hasLoyaltyCard,
     sum,
     promotion,
@@ -118,28 +131,76 @@ int sizePrice(String cupSize) {
   }
 }
 
+void orderList(
+  Map<String, double> coffeeMenu,
+  List<String> orderCoffee,
+  List<String> orderCupSizes,
+  List<String> orderAdds,
+  int addPrice,
+) {
+  for (var i = 0; i < orderCoffee.length; i++) {
+    //используем цикл for для вывода позиций заказа из меню с ценами
+    String coffee = orderCoffee[i];
+    String cupSize = orderCupSizes[i];
+    double price = coffeeMenu[coffee] ?? 0.0;
+    int sizePriceValue = sizePrice(cupSize);
+    print("$coffee $price тг");
+    print("  $cupSize $sizePriceValue тг");
+    if (orderAdds.length > i && orderAdds[i].isNotEmpty) {
+      String adds = orderAdds[i];
+      print("    $adds  $addPrice тг");
+    } else {
+      print("    без добавок");
+    }
+  }
+}
+
+double calculateCoffeeTotal(
+  // вместо ручного подсчета sum ввела функцию
+  Map<String, double> coffeeMenu,
+  List<String> orderCoffee,
+  List<String> orderCupSizes,
+) {
+  double result = 0;
+  int i = 0;
+
+  while (i < orderCoffee.length) {
+    String coffee = orderCoffee[i];
+    String cupSize = orderCupSizes[i];
+
+    double price = coffeeMenu[coffee] ?? 0.0;
+    int extra = sizePrice(cupSize);
+
+    result += price + extra;
+
+    i++;
+  }
+
+  return result;
+}
+
 double total(double sum, double discount) {
   return sum * discount;
 }
 
 void printReciept(
-  baristaName,
-  coffee,
-  size,
-  additives,
-  hasLoyaltyCard,
-  sum,
-  promotion,
-  specialPromotion,
-  total,
+  String baristaName,
+  Map<String, double> coffeeMenu,
+  List<String> orderCoffee,
+  List<String> orderCupSizes,
+  List<String> orderAdds,
+  int addPrice,
+  bool hasLoyaltyCard,
+  double sum,
+  String promotion,
+  String specialPromotion,
+  double total,
 ) {
   print("========== ЧЕК: Coffee Break ==========");
   print(DateTime.now());
   print("Бариста: $baristaName");
   print("Заказ:");
-  print(coffee);
-  print(size);
-  print("Добавки: $additives");
+  orderList(coffeeMenu, orderCoffee, orderCupSizes, orderAdds, addPrice);
   print("Карта лояльности: $hasLoyaltyCard");
   print("Сумма: $sum тг");
   print("Акции: $specialPromotion $promotion");
